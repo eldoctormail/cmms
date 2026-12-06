@@ -235,6 +235,7 @@ const locale = {
   task_update_success: 'Tarea actualizada exitosamente',
   task_update_failure: 'No se pudo actualizar la tarea',
   notes_save_success: 'Notas guardadas exitosamente',
+  notes_save_failure: 'No se pudieron guardar las notas',
   images_add_task_success: 'Se han añadido las imágenes a la tarea.',
   images_add_task_failure: 'Algo salió mal',
   images: 'Imágenes',

@@ -232,6 +232,7 @@ const locale = {
   task_update_success: 'Task updated successfully',
   task_update_failure: "Task couldn't be updated",
   notes_save_success: 'Notes saved successfully',
+  notes_save_failure: "Notes couldn't be saved",
   images_add_task_success: 'The images have been added to the task',
   images_add_task_failure: 'Something went wrong',
   images: 'Images',

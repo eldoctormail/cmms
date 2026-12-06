@@ -8,7 +8,7 @@ import {
   useTheme
 } from 'react-native-paper';
 import { useTranslation } from 'react-i18next';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import useAuth from '../hooks/useAuth';
 import debounce from 'lodash.debounce';
 import { SheetManager } from 'react-native-actions-sheet';
@@ -45,29 +45,40 @@ export default function SingleTask({
   const [savingNotes, setSavingNotes] = useState<boolean>(false);
   const { user, hasCreatePermission, hasFeature } = useAuth();
   const [inputValue, setInputValue] = useState<string>(task.value?.toString() || '');
-  const changeHandler = (newValue: string) => {
-    if (!preview) {
-      let formattedValue = newValue;
-      if (
-        task.taskBase.taskType === 'METER' ||
-        task.taskBase.taskType === 'NUMBER'
-      ) {
-        formattedValue = sanitizeDecimalInput(newValue);
-        setInputValue(formattedValue);
-      } else setInputValue(formattedValue);
-      if (formattedValue !== '') handleChange(formattedValue, task.id);
-    }
-  };
+  const isNumeric =
+    task.taskBase.taskType === 'METER' || task.taskBase.taskType === 'NUMBER';
 
-  const debouncedChangeHandler = useMemo(
-    () => debounce(changeHandler, 1000),
+  // Saves through the latest props, so the debounced call never uses the
+  // handleChange (and the tasks state behind it) from the first render.
+  const saveValue = (value: string) => {
+    if (value !== '') handleChange(value, task.id);
+  };
+  const saveValueRef = useRef(saveValue);
+  saveValueRef.current = saveValue;
+
+  // Created once on purpose: a new debounce per render would give every
+  // keystroke its own timer.
+  const debouncedSave = useMemo(
+    () => debounce((value: string) => saveValueRef.current(value), 1000),
     []
   );
-  
+
+  // Send a value typed right before leaving the screen instead of dropping it.
+  useEffect(() => () => debouncedSave.flush(), [debouncedSave]);
+
+  const changeHandler = (newValue: string) => {
+    if (preview) return;
+    const formattedValue = isNumeric
+      ? sanitizeDecimalInput(newValue)
+      : newValue;
+    setInputValue(formattedValue);
+    debouncedSave(formattedValue);
+  };
+
   useEffect(() => {
-  setInputValue(task.value?.toString() || '');
-}, [task.value]);
-  
+    setInputValue(task.value?.toString() || '');
+  }, [task.value]);
+
   const onDropdownValueChange = (value) => {
     !preview &&
       !(task.taskBase.user && task.taskBase.user.id !== user.id) &&
@@ -178,7 +189,6 @@ export default function SingleTask({
       ) : task.taskBase.taskType === 'METER' ||
         task.taskBase.taskType === 'NUMBER' ? (
         <TextInput
-          defaultValue={task.value?.toString()}
           onChangeText={changeHandler}
           label={t('value')}
           value={inputValue}
@@ -188,9 +198,9 @@ export default function SingleTask({
         />
       ) : (
         <TextInput
-          defaultValue={task.value?.toString()}
-          onChangeText={debouncedChangeHandler}
+          onChangeText={changeHandler}
           label={t('value')}
+          value={inputValue}
           mode={'outlined'}
           disabled={task.taskBase.user && task.taskBase.user.id !== user.id}
         />
