@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.3.xsd">
+
+    <!--
+        Deleting an entity referenced by a workflow condition (asset, team, user...) used to cascade-delete the
+        condition, which silently turned "If asset is X then ..." into "Always ...".
+        Set the reference to null instead: WorkflowCondition treats a null reference as "never matches".
+        Constraint names differ between installs, so they are looked up from the catalog.
+    -->
+    <changeSet id="1796987284-1" author="Javier">
+        <sql splitStatements="false">
+            DO $$
+            DECLARE
+                r RECORD;
+            BEGIN
+                FOR r IN
+                    SELECT con.conname, att.attname, ref.relname AS ref_table
+                    FROM pg_constraint con
+                             JOIN pg_class rel ON rel.oid = con.conrelid
+                             JOIN pg_class ref ON ref.oid = con.confrelid
+                             JOIN pg_attribute att ON att.attrelid = con.conrelid AND att.attnum = con.conkey[1]
+                    WHERE con.contype = 'f'
+                      AND rel.relname = 'workflow_condition'
+                      AND array_length(con.conkey, 1) = 1
+                      AND att.attname IN ('asset_id', 'location_id', 'user_id', 'team_id', 'vendor_id', 'part_id',
+                                          'work_order_category_id', 'purchase_order_category_id')
+                LOOP
+                    EXECUTE format('ALTER TABLE workflow_condition DROP CONSTRAINT %I', r.conname);
+                    EXECUTE format(
+                            'ALTER TABLE workflow_condition ADD CONSTRAINT %I FOREIGN KEY (%I) REFERENCES %I (id) ON DELETE SET NULL',
+                            r.conname, r.attname, r.ref_table);
+                END LOOP;
+            END
+            $$;
+        </sql>
+    </changeSet>
+</databaseChangeLog>

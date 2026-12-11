@@ -235,18 +235,23 @@ function Workflows() {
     },
     CATEGORY_IS: {
       type: 'select',
-      accessor: currentMainCondition.startsWith('WORK_ORDER')
-        ? 'workOrderCategory'
-        : 'purchaseOrderCategory',
+      // Requests use work order categories, like the ASSIGN_CATEGORY action
+      accessor:
+        currentMainCondition.startsWith('WORK_ORDER') ||
+        currentMainCondition.startsWith('REQUEST')
+          ? 'workOrderCategory'
+          : 'purchaseOrderCategory',
       items:
         categories[
-          currentMainCondition.startsWith('WORK_ORDER')
+          currentMainCondition.startsWith('WORK_ORDER') ||
+          currentMainCondition.startsWith('REQUEST')
             ? 'work-order-categories'
             : 'purchase-order-categories'
         ] ?? [],
       onOpen: () =>
         fetchCategories(
-          currentMainCondition.startsWith('WORK_ORDER')
+          currentMainCondition.startsWith('WORK_ORDER') ||
+            currentMainCondition.startsWith('REQUEST')
             ? 'work-order-categories'
             : 'purchase-order-categories'
         ),

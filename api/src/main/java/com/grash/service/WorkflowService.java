@@ -73,6 +73,8 @@ public class WorkflowService {
         return workflowRepository.findByCompany_Id(id);
     }
 
+    // In the run* methods, an ASSIGN_* action whose target is null (the referenced entity was deleted and
+    // the FK was set to null) is skipped instead of clearing the field on the work order / request.
     public void runWorkOrder(Workflow workflow, WorkOrder workOrder) {
         if (workflow.getSecondaryConditions().stream().allMatch(workflowCondition -> workflowCondition.isMetForWorkOrder(workOrder))) {
             WorkflowAction action = workflow.getAction();
@@ -84,18 +86,23 @@ public class WorkflowService {
                     //TODO
                     return;
                 case ASSIGN_TEAM:
+                    if (action.getTeam() == null) return;
                     workOrder.setTeam(action.getTeam());
                     break;
                 case ASSIGN_USER:
+                    if (action.getUser() == null) return;
                     workOrder.setPrimaryUser(action.getUser());
                     break;
                 case ASSIGN_ASSET:
+                    if (action.getAsset() == null) return;
                     workOrder.setAsset(action.getAsset());
                     break;
                 case ASSIGN_CATEGORY:
+                    if (action.getWorkOrderCategory() == null) return;
                     workOrder.setCategory(action.getWorkOrderCategory());
                     break;
                 case ASSIGN_LOCATION:
+                    if (action.getLocation() == null) return;
                     workOrder.setLocation(action.getLocation());
                     break;
                 case ASSIGN_PRIORITY:
@@ -119,18 +126,23 @@ public class WorkflowService {
                     //TODO
                     return;
                 case ASSIGN_TEAM:
+                    if (action.getTeam() == null) return;
                     request.setTeam(action.getTeam());
                     break;
                 case ASSIGN_USER:
+                    if (action.getUser() == null) return;
                     request.setPrimaryUser(action.getUser());
                     break;
                 case ASSIGN_ASSET:
+                    if (action.getAsset() == null) return;
                     request.setAsset(action.getAsset());
                     break;
                 case ASSIGN_CATEGORY:
+                    if (action.getWorkOrderCategory() == null) return;
                     request.setCategory(action.getWorkOrderCategory());
                     break;
                 case ASSIGN_LOCATION:
+                    if (action.getLocation() == null) return;
                     request.setLocation(action.getLocation());
                     break;
                 case ASSIGN_PRIORITY:
@@ -163,6 +175,7 @@ public class WorkflowService {
                     purchaseOrder.setStatus(ApprovalStatus.REJECTED);
                     break;
                 case ASSIGN_VENDOR:
+                    if (action.getVendor() == null) return;
                     purchaseOrder.setVendor(action.getVendor());
                     break;
                 case SEND_REMINDER_EMAIL:
