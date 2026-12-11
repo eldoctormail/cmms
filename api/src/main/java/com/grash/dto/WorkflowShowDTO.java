@@ -22,4 +22,6 @@ public class WorkflowShowDTO extends AuditShowDTO {
     private WorkflowActionShowDTO action;
     @Schema(description = "Whether the workflow is currently active")
     private boolean enabled;
+    @Schema(description = "Whether a condition or the action refers to a deleted entity (asset, team, user, category...)")
+    private boolean missingReferences;
 }

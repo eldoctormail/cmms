@@ -37,6 +37,13 @@ public class Workflow extends CompanyAudit {
 
     @Schema(description = "Whether the workflow is enabled")
     private boolean enabled = true;
+
+    /**
+     * Whether a condition or the action refers to an entity that was deleted. The workflow is kept (instead of being
+     * deleted or widened) and the UI warns the user so that it can be fixed.
+     */
+    public boolean hasMissingReferences() {
+        return (action != null && action.hasMissingReference())
+                || (secondaryConditions != null && secondaryConditions.stream().anyMatch(WorkflowCondition::hasMissingReference));
+    }
 }
-
-

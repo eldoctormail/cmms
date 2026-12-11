@@ -172,4 +172,5 @@ export interface Workflow {
   secondaryConditions: WorkflowCondition[];
   action: WorkflowAction;
   enabled: boolean;
+  missingReferences?: boolean;
 }

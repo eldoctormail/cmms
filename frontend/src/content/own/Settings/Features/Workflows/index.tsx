@@ -1,4 +1,5 @@
 import {
+  Alert,
   Box,
   Button,
   Card,
@@ -1066,6 +1067,11 @@ function Workflows() {
                         <Typography variant="h4">{workflow.title}</Typography>
                         {workflow.enabled || (
                           <Typography variant="h6">{t('disabled')}</Typography>
+                        )}
+                        {workflow.missingReferences && (
+                          <Alert severity="warning" sx={{ py: 0 }}>
+                            {t('workflow_missing_reference')}
+                          </Alert>
                         )}
                         <Button
                           onClick={(event) => {

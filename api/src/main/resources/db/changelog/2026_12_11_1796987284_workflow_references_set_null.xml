@@ -38,4 +38,36 @@
             $$;
         </sql>
     </changeSet>
+    <!--
+        Same for workflow actions: deleting e.g. the team of an "Assign team" action cascade-deleted the action and,
+        through workflow.action_id, the whole workflow, without any warning. Keep the workflow with a null target;
+        WorkflowService skips such actions and the UI flags the workflow (missingReferences).
+    -->
+    <changeSet id="1796987284-2" author="Javier">
+        <sql splitStatements="false">
+            DO $$
+            DECLARE
+                r RECORD;
+            BEGIN
+                FOR r IN
+                    SELECT con.conname, att.attname, ref.relname AS ref_table
+                    FROM pg_constraint con
+                             JOIN pg_class rel ON rel.oid = con.conrelid
+                             JOIN pg_class ref ON ref.oid = con.confrelid
+                             JOIN pg_attribute att ON att.attrelid = con.conrelid AND att.attnum = con.conkey[1]
+                    WHERE con.contype = 'f'
+                      AND rel.relname = 'workflow_action'
+                      AND array_length(con.conkey, 1) = 1
+                      AND att.attname IN ('asset_id', 'location_id', 'user_id', 'team_id', 'vendor_id', 'checklist_id',
+                                          'work_order_category_id', 'purchase_order_category_id')
+                LOOP
+                    EXECUTE format('ALTER TABLE workflow_action DROP CONSTRAINT %I', r.conname);
+                    EXECUTE format(
+                            'ALTER TABLE workflow_action ADD CONSTRAINT %I FOREIGN KEY (%I) REFERENCES %I (id) ON DELETE SET NULL',
+                            r.conname, r.attname, r.ref_table);
+                END LOOP;
+            END
+            $$;
+        </sql>
+    </changeSet>
 </databaseChangeLog>

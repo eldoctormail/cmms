@@ -249,4 +249,38 @@ class WorkflowServiceTest {
         assertThat(workOrder.getPrimaryUser()).isSameAs(assignee);
         verify(workOrderRepository, never()).save(any());
     }
+
+    @Test
+    void hasMissingReferences_flagsConditionsAndActionsWhoseEntityWasDeleted() {
+        WorkflowAction assignPriority = WorkflowAction.builder()
+                .workOrderAction(WorkOrderAction.ASSIGN_PRIORITY)
+                .priority(Priority.HIGH)
+                .build();
+        WorkflowCondition priorityIs = WorkflowCondition.builder()
+                .workOrderCondition(WorkOrderCondition.PRIORITY_IS)
+                .priority(Priority.HIGH)
+                .build();
+        Asset asset = new Asset();
+        asset.setId(3L);
+
+        assertThat(workflow(priorityIs, assignPriority).hasMissingReferences()).isFalse();
+        assertThat(workflow(WorkflowCondition.builder()
+                .workOrderCondition(WorkOrderCondition.ASSET_IS).asset(asset).build(), assignPriority)
+                .hasMissingReferences()).isFalse();
+        assertThat(workflow(WorkflowCondition.builder()
+                .workOrderCondition(WorkOrderCondition.ASSET_IS).build(), assignPriority)
+                .hasMissingReferences()).isTrue();
+        // request "Category is" saved with a purchase order category (web bug) never matches either
+        assertThat(workflow(WorkflowCondition.builder()
+                .requestCondition(RequestCondition.CATEGORY_IS)
+                .purchaseOrderCategory(new PurchaseOrderCategory()).build(), assignPriority)
+                .hasMissingReferences()).isTrue();
+        assertThat(workflow(priorityIs, WorkflowAction.builder()
+                .workOrderAction(WorkOrderAction.ASSIGN_USER).build())
+                .hasMissingReferences()).isTrue();
+        assertThat(workflow(priorityIs, WorkflowAction.builder()
+                .workOrderAction(WorkOrderAction.ASSIGN_CATEGORY)
+                .workOrderCategory(workOrderCategory(5L)).build())
+                .hasMissingReferences()).isFalse();
+    }
 }

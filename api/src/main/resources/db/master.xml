@@ -241,6 +241,6 @@
              relativeToChangelogFile="true"/>
     <include file="changelog/2026_09_09_1788956680_user_settings_language.xml"
              relativeToChangelogFile="true"/>
-    <include file="changelog/2026_12_11_1796987284_workflow_condition_set_null.xml"
+    <include file="changelog/2026_12_11_1796987284_workflow_references_set_null.xml"
              relativeToChangelogFile="true"/>
 </databaseChangeLog>

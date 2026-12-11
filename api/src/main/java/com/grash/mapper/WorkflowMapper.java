@@ -4,6 +4,7 @@ import com.grash.dto.WorkflowPatchDTO;
 import com.grash.dto.WorkflowShowDTO;
 import com.grash.model.Workflow;
 import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
 import org.mapstruct.MappingTarget;
 import org.mapstruct.Mappings;
 
@@ -14,5 +15,6 @@ public interface WorkflowMapper {
     @Mappings({})
     WorkflowPatchDTO toPatchDto(Workflow model);
 
+    @Mapping(target = "missingReferences", expression = "java(model.hasMissingReferences())")
     WorkflowShowDTO toShowDto(Workflow model);
 }

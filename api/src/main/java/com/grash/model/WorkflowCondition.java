@@ -184,5 +184,37 @@ public class WorkflowCondition extends CompanyAudit {
         }
     }
 
+    /**
+     * Whether this condition points to an entity that no longer exists (it was deleted and the FK was set to null).
+     * Such a condition never matches, so the workflow never runs until the condition is edited.
+     */
+    public boolean hasMissingReference() {
+        String type;
+        boolean purchaseOrderType = false;
+        if (workOrderCondition != null) type = workOrderCondition.name();
+        else if (requestCondition != null) type = requestCondition.name();
+        else if (purchaseOrderCondition != null) {
+            type = purchaseOrderCondition.name();
+            purchaseOrderType = true;
+        } else if (partCondition != null) type = partCondition.name();
+        else return false;
+        switch (type) {
+            case "ASSET_IS":
+                return asset == null;
+            case "LOCATION_IS":
+                return location == null;
+            case "USER_IS":
+                return user == null;
+            case "TEAM_IS":
+                return team == null;
+            case "VENDOR_IS":
+                return vendor == null;
+            case "PART_IS":
+                return part == null;
+            case "CATEGORY_IS":
+                return purchaseOrderType ? purchaseOrderCategory == null : workOrderCategory == null;
+            default:
+                return false;
+        }
+    }
 }
-

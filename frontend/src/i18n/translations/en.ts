@@ -1252,6 +1252,8 @@ const locale = {
   action_value_missing: 'The action value is missing',
   condition_value_missing: 'A condition value is missing',
   workflow_edit_success: 'The workflow has been updated successfully',
+  workflow_missing_reference:
+    'A condition or the action refers to a deleted item. Edit the workflow to choose another one.',
   workflow_edit_failure: "The workflow couldn't be edited",
   workflow_delete_success: 'The workflow has been deleted successfully',
   workflow_delete_failure: "The workflow couldn't be deleted",

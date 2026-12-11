@@ -1308,6 +1308,8 @@ const esJSON = {
   action_value_missing: 'Falta el valor de la acción',
   condition_value_missing: 'Falta un valor de condición',
   workflow_edit_success: 'El flujo de trabajo se ha actualizado correctamente',
+  workflow_missing_reference:
+    'Una condición o la acción hace referencia a un elemento eliminado. Edite el flujo de trabajo para elegir otro.',
   workflow_edit_failure: 'El flujo de trabajo no pudo ser editado',
   workflow_delete_success: 'El flujo de trabajo se ha eliminado',
   workflow_delete_failure: 'El flujo de trabajo no pudo ser eliminado',

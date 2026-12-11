@@ -20,12 +20,13 @@ import java.util.List;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Deleting an entity referenced by a workflow condition must not remove the condition: otherwise the workflow
- * is left without conditions and applies to every work order.
+ * Deleting an entity referenced by a workflow must keep the workflow and flag it:
+ * - a condition must not be removed, otherwise the workflow is left without conditions and applies to every work order;
+ * - an action must not be removed, otherwise the whole workflow is deleted without any warning.
  */
 @TestPropertySource(properties = "license-key=")
 @Transactional
-class WorkflowConditionIntegrationTest extends AbstractIntegrationTest {
+class WorkflowDeletedReferenceIntegrationTest extends AbstractIntegrationTest {
 
     @Autowired
     private WorkflowRepository workflowRepository;
@@ -67,10 +68,14 @@ class WorkflowConditionIntegrationTest extends AbstractIntegrationTest {
     }
 
     private Workflow createWorkflow(WorkflowCondition condition) {
-        condition.setCompany(company);
         WorkflowAction action = new WorkflowAction();
         action.setWorkOrderAction(WorkOrderAction.ASSIGN_PRIORITY);
         action.setPriority(Priority.HIGH);
+        return createWorkflow(condition, action);
+    }
+
+    private Workflow createWorkflow(WorkflowCondition condition, WorkflowAction action) {
+        condition.setCompany(company);
         action.setCompany(company);
 
         Workflow workflow = new Workflow();
@@ -109,6 +114,7 @@ class WorkflowConditionIntegrationTest extends AbstractIntegrationTest {
         assertThat(condition.getWorkOrderCondition()).isEqualTo(WorkOrderCondition.TEAM_IS);
         assertThat(condition.getTeam()).isNull();
         assertThat(conditionsMetFor(reloaded, new WorkOrder())).isFalse();
+        assertThat(reloaded.hasMissingReferences()).isTrue();
     }
 
     @Test
@@ -131,5 +137,35 @@ class WorkflowConditionIntegrationTest extends AbstractIntegrationTest {
         assertThat(reloaded.getSecondaryConditions()).hasSize(1);
         assertThat(reloaded.getSecondaryConditions().iterator().next().getWorkOrderCategory()).isNull();
         assertThat(conditionsMetFor(reloaded, new WorkOrder())).isFalse();
+        assertThat(reloaded.hasMissingReferences()).isTrue();
+    }
+
+    @Test
+    void deletingTeamOfAction_keepsWorkflowAndFlagsIt() {
+        Team team = new Team();
+        team.setName("Electricians");
+        team.setCompany(company);
+        team = teamRepository.saveAndFlush(team);
+        WorkflowAction action = new WorkflowAction();
+        action.setWorkOrderAction(WorkOrderAction.ASSIGN_TEAM);
+        action.setTeam(team);
+        Workflow workflow = createWorkflow(WorkflowCondition.builder()
+                .workOrderCondition(WorkOrderCondition.PRIORITY_IS)
+                .priority(Priority.HIGH)
+                .build(), action);
+        Long workflowId = workflow.getId();
+        assertThat(workflow.hasMissingReferences()).isFalse();
+        em.clear();
+
+        teamRepository.deleteById(team.getId());
+        em.flush();
+        em.clear();
+
+        Workflow reloaded = workflowRepository.findById(workflowId).orElseThrow();
+        assertThat(reloaded.getAction()).isNotNull();
+        assertThat(reloaded.getAction().getWorkOrderAction()).isEqualTo(WorkOrderAction.ASSIGN_TEAM);
+        assertThat(reloaded.getAction().getTeam()).isNull();
+        assertThat(reloaded.getSecondaryConditions()).hasSize(1);
+        assertThat(reloaded.hasMissingReferences()).isTrue();
     }
 }
