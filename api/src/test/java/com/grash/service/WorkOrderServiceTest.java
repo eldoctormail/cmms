@@ -3476,7 +3476,7 @@ class WorkOrderServiceTest {
             when(laborService.findRunningByWorkOrder(1L)).thenReturn(Collections.emptyList());
             lenient().when(workflowService.findByMainConditionAndCompany(any(), anyLong()))
                     .thenReturn(Collections.emptyList());
-            when(workOrderRepository.findByAsset_Id(10L)).thenReturn(Collections.emptyList());
+            lenient().when(workOrderRepository.findByAsset_Id(10L)).thenReturn(Collections.emptyList());
             lenient().when(workOrderRepository.findByParentPreventiveMaintenance_Id(eq(7L), any()))
                     .thenReturn(new PageImpl<>(Collections.singletonList(
                             latestWorkOrderOfPM == null ? wo : latestWorkOrderOfPM)));
@@ -3492,6 +3492,16 @@ class WorkOrderServiceTest {
         @Test
         void transitionToComplete_withParentPM_schedulesNextJob() {
             stubCompletion(Status.OPEN, null);
+
+            workOrderService.changeStatus(completeDto(), 1L, user, "ios");
+
+            verify(scheduleService).scheduleNextWorkOrderJobAfterCompletion(eq(42L), any());
+        }
+
+        @Test
+        void transitionToComplete_withParentPMWithoutAsset_schedulesNextJob() {
+            stubCompletion(Status.OPEN, null);
+            wo.setAsset(null);
 
             workOrderService.changeStatus(completeDto(), 1L, user, "ios");
 

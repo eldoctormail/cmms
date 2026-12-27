@@ -1051,7 +1051,6 @@ public class WorkOrderService {
                     }
                 }
                 if (mutableWO.getParentPreventiveMaintenance() != null
-                        && (operationId != null || mutableWO.getAsset() != null)
                         && savedWorkOrderStatusBefore != Status.COMPLETE
                         && isLatestWorkOrderOfPM(mutableWO)) {
                     Long scheduleId = mutableWO.getParentPreventiveMaintenance().getSchedule().getId();
